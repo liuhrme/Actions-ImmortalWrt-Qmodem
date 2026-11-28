@@ -94,9 +94,22 @@
 
 ### 3.1 最近一次成功构建
 
-以 [Releases](https://github.com/liuhrme/Actions-ImmortalWrt-Qmodem/releases/latest) 中 Latest 版本为准，Release 说明内包含当次 Actions 运行链接、提交和组件清单。
+| 项目 | 内容 |
+| --- | --- |
+| Release | [v24.10.6-qmodem-kvm-r11](https://github.com/liuhrme/Actions-ImmortalWrt-Qmodem/releases/tag/v24.10.6-qmodem-kvm-r11)（Latest） |
+| Actions Run | [46115013037](https://github.com/liuhrme/Actions-ImmortalWrt-Qmodem/actions/runs/46115013037) |
+| 结果 | 成功（约 1 小时 20 分），自动发布到 Releases |
+| 镜像 | `immortalwrt-x86-64-generic-ext4-combined-efi.img.gz`（149 MB） |
+| SHA-256 | `fe697921a722be7ee8fa33d3b23c948d6c77a510557144ca79a635b78e9e4b99` |
 
-历史记录参见 Release 列表；每次构建的 `sha256sums` 均随固件一同发布。
+产物校验结果：
+
+- GPT 分区：32 MiB FAT16 `kernel` 分区 + 1024 MiB ext4 `rootfs` 分区，另含 BIOS boot 分区（EFI/BIOS 混合启动）
+- 内核配置：`CONFIG_IA32_EMULATION=y`、`CONFIG_COMPAT=y`、`CONFIG_ARCH_MMAP_RND_COMPAT_BITS=8`、`CONFIG_KVM=m`、`CONFIG_KVM_INTEL=m`、`CONFIG_KVM_AMD=m`、`CONFIG_VHOST_NET=m`
+- 包清单包含 `qmodem 3.3.0`、`luci-app-qmodem`、`luci-app-qmodem-sms`、`sms-forwarder`、`kmod-kvm-x86/intel/amd`、`kmod-vhost-net`、`qemu-x86_64-softmmu`、`qemu-img`、`qemu-bridge-helper`、`kmod-nft-queue`、`kmod-nft-nat`、`kmod-veth`、`ip-full`，且不含 `daed`
+- `gzip -t` 报 `trailing garbage ignored` 属正常现象：镜像尾部附加了 ucert 签名（官方镜像同样如此）
+
+历史记录参见 Release 列表；每次构建的 `sha256sums`、`kernel.config` 均随固件一同发布。
 
 ### 手动触发（命令行）
 
