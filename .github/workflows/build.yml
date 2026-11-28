@@ -112,6 +112,7 @@ jobs:
           ! grep -q '^daed ' "$MAN"
           KCONF=$(ls build_dir/target-x86_64_musl/linux-x86_64/linux-*/.config | head -1)
           grep -q '^CONFIG_IA32_EMULATION=y' "$KCONF" || { echo "IA32_EMULATION not enabled"; exit 1; }
+          grep -q '^CONFIG_COMPAT=y' "$KCONF" || { echo "CONFIG_COMPAT not enabled"; exit 1; }
           grep -q '^CONFIG_KVM=' "$KCONF"
           echo FEATURES_OK
 

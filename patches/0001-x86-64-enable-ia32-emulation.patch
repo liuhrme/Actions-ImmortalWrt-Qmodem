@@ -1,4 +1,5 @@
 Enable 32-bit (i386) userspace support so 32-bit Docker containers can run.
+IA32_EMULATION requires CONFIG_COMPAT, which the generic config disables.
 
 --- a/target/linux/x86/64/config-6.6
 +++ b/target/linux/x86/64/config-6.6
@@ -11,3 +12,14 @@ Enable 32-bit (i386) userspace support so 32-bit Docker containers can run.
  CONFIG_ILLEGAL_POINTER_VALUE=0xdead000000000000
  # CONFIG_IMA_SECURE_AND_OR_TRUSTED_BOOT is not set
  CONFIG_INPUT_XEN_KBDDEV_FRONTEND=y
+--- a/target/linux/generic/config-6.6
++++ b/target/linux/generic/config-6.6
+@@ -959,7 +959,7 @@
+ # CONFIG_COMMON_CLK_XLNX_CLKWZRD is not set
+ CONFIG_COMPACTION=y
+ # CONFIG_COMPAL_LAPTOP is not set
+-# CONFIG_COMPAT is not set
++CONFIG_COMPAT=y
+ # CONFIG_COMPAT_BRK is not set
+ # CONFIG_COMPILE_TEST is not set
+ # CONFIG_CONFIGFS_FS is not set
