@@ -1,4 +1,4 @@
-name: Build ImmortalWrt 24.10.6 (QModem, KVM, 32-bit)
+name: Build ImmortalWrt 24.10.6 (QModem, KVM+QEMU, 32-bit)
 
 on:
   workflow_dispatch:
@@ -83,7 +83,7 @@ jobs:
           cp .config openwrt/.config
           cd openwrt
           make defconfig
-          grep -E 'CONFIG_PACKAGE_(qmodem|luci-app-qmodem|luci-app-qmodem-sms|sms-forwarder|tom_modem|kmod-kvm|kmod-vhost|kmod-nft-queue|ip-full)=' .config
+          grep -E 'CONFIG_PACKAGE_(qmodem|luci-app-qmodem|luci-app-qmodem-sms|sms-forwarder|tom_modem|kmod-kvm|kmod-vhost|kmod-nft-queue|ip-full|qemu-x86_64|qemu-img)=' .config
 
       - name: Download sources
         run: |
@@ -100,7 +100,7 @@ jobs:
         run: |
           cd openwrt
           MAN=$(ls bin/targets/x86/64/*.manifest)
-          for pkg in kmod-kvm-x86 kmod-kvm-intel kmod-kvm-amd kmod-vhost-net kmod-tun kmod-nft-queue kmod-nft-nat ip-full; do
+          for pkg in kmod-kvm-x86 kmod-kvm-intel kmod-kvm-amd kmod-vhost-net kmod-tun kmod-nft-queue kmod-nft-nat ip-full qemu-x86_64 qemu-img qemu-bridge-helper; do
             grep -q "^$pkg " "$MAN" || { echo "MISSING: $pkg"; exit 1; }
           done
           ! grep -q '^daed ' "$MAN"
@@ -136,13 +136,13 @@ jobs:
           [ -f sha256sums ] || sha256sum *.img.gz > sha256sums
           TAG="${IWRT_VERSION}-qmodem-kvm-r${{ github.run_number }}"
           cat > release-notes.md <<EOF
-          ## ImmortalWrt ${IWRT_VERSION} + QModem stable v3.3.0（旧版 Lua 界面）+ KVM + 32 位支持
+          ## ImmortalWrt ${IWRT_VERSION} + QModem stable v3.3.0（旧版 Lua 界面）+ KVM/QEMU + 32 位支持
 
           - 构建记录：[run ${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
           - 提交：\`${{ github.sha }}\`
           - 镜像：\`ext4-combined-efi\`（EFI/BIOS 混合启动），内核分区 32 MiB，根分区 1024 MiB
           - 组件：QModem 3.3.0（\`luci-app-qmodem\` + \`luci-app-qmodem-sms\` + \`sms-forwarder\`）、dockerman 0.5.26（Lua）、samba4、frpc、Argon 主题
-          - 虚拟化：KVM（Intel/AMD）+ vhost-net，支持 32 位（i386）Docker 容器
+          - 虚拟化：KVM（Intel/AMD）+ vhost-net + QEMU（qemu-system-x86_64 / qemu-img / qemu-bridge-helper），支持 32 位（i386）Docker 容器
           - Open-Box：已预装运行依赖（kmod-tun、kmod-nft-queue、kmod-nft-nat、kmod-veth、ip-full、ca-bundle）；Open-Box 本体为闭源软件，许可证禁止重新打包进固件，刷机后请用官方脚本安装
           - 校验：见 \`sha256sums\`
 
@@ -152,7 +152,7 @@ jobs:
             gh release upload "$TAG" immortalwrt-*.img.gz sha256sums *.manifest config.buildinfo version.buildinfo kernel.config build.log --clobber
           else
             gh release create "$TAG" immortalwrt-*.img.gz sha256sums *.manifest config.buildinfo version.buildinfo kernel.config build.log \
-              --title "ImmortalWrt ${IWRT_VERSION} + QModem 3.3.0 + KVM - r${{ github.run_number }}" \
+              --title "ImmortalWrt ${IWRT_VERSION} + QModem 3.3.0 + KVM/QEMU - r${{ github.run_number }}" \
               --notes-file release-notes.md --latest
           fi
 

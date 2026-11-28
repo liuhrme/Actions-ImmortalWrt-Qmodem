@@ -2,7 +2,7 @@
 
 [![Build](https://github.com/liuhrme/Actions-ImmortalWrt-Qmodem/actions/workflows/build.yml/badge.svg)](https://github.com/liuhrme/Actions-ImmortalWrt-Qmodem/actions/workflows/build.yml)
 
-基于 ImmortalWrt **v24.10.6** 的 x86_64 精简固件，使用 **QModem stable v3.3.0 + 旧版 Lua 界面**，内置 **KVM / 32 位兼容 / Open-Box 运行依赖**，通过 GitHub Actions 云端编译并输出 EFI 镜像。
+基于 ImmortalWrt **v24.10.6** 的 x86_64 精简固件，使用 **QModem stable v3.3.0 + 旧版 Lua 界面**，内置 **KVM + QEMU / 32 位兼容 / Open-Box 运行依赖**，通过 GitHub Actions 云端编译并输出 EFI 镜像。
 
 > ## AI 构建声明
 >
@@ -24,7 +24,7 @@
 | 内核分区 | 32 MiB |
 | 根分区 | 1024 MiB（1G） |
 | 32 位支持 | 已开启内核 `IA32_EMULATION`（经目标内核补丁），可运行 32 位（i386）程序与 Docker 容器 |
-| 虚拟化 | KVM（Intel / AMD）+ vhost-net，供虚拟机或容器内 QEMU 使用 |
+| 虚拟化 | KVM（Intel / AMD）+ vhost-net + QEMU 9.1.3（`qemu-system-x86_64`），可直接创建/运行虚拟机 |
 | 默认主题 | Argon 2.4.3（首次启动自动设为默认） |
 | 包管理 | opkg |
 | 系统语言 | 简体中文（基础界面 + 所选应用） |
@@ -35,7 +35,7 @@
 | --- | --- |
 | **QModem stable v3.3.0** | 蜂窝模组管理与拨号，旧版 Lua 界面（`luci-app-qmodem`） |
 | QModem SMS | `luci-app-qmodem-sms` + `sms-forwarder`，短信收发与转发 |
-| **KVM** | `kmod-kvm-x86` / `kmod-kvm-intel` / `kmod-kvm-amd` + `kmod-vhost` / `kmod-vhost-net`，提供 `/dev/kvm` |
+| **KVM + QEMU** | `kmod-kvm-x86` / `kmod-kvm-intel` / `kmod-kvm-amd` + `kmod-vhost-net`；`qemu-x86_64`（`qemu-system-x86_64`）、`qemu-img`、`qemu-bridge-helper` |
 | **32 位兼容** | 内核 `IA32_EMULATION`，Docker 可直接运行 i386 镜像 |
 | **Open-Box 运行依赖** | `kmod-tun`、`kmod-nft-queue`、`kmod-nft-nat`、`kmod-veth`、`ip-full`、`ca-bundle` |
 | **dockerman（旧版 Lua）0.5.26** | 顶级「Docker」菜单，非 JS 版本 |
@@ -75,9 +75,9 @@
 ## 3. 使用 GitHub Actions 构建
 
 1. Fork 本仓库（或直接使用本仓库的 Actions）。
-2. 打开 **Actions → Build ImmortalWrt 24.10.6 (QModem, KVM, 32-bit) → Run workflow**。
+2. 打开 **Actions → Build ImmortalWrt 24.10.6 (QModem, KVM+QEMU, 32-bit) → Run workflow**。
 3. 保持默认版本 `v24.10.6`，点击运行。
-4. 首次全量编译在 4 核 GitHub Runner 上实测约 **2 小时**（含工具链、内核、Docker、KVM、QModem；不同 Runner 负载会有浮动）。
+4. 首次全量编译在 4 核 GitHub Runner 上实测约 **2 小时**（含工具链、内核、Docker、KVM/QEMU、QModem；不同 Runner 负载会有浮动）。
 5. 构建成功后会自动创建 GitHub Release（tag 形如 `v24.10.6-qmodem-kvm-r<run_number>`），并标记为 Latest；可直接从 [Releases](https://github.com/liuhrme/Actions-ImmortalWrt-Qmodem/releases/latest) 下载固件。
 6. 该次运行页面的 artifact（`immortalwrt-v24.10.6-qmodem-kvm-efi`）同样保留 30 天，内含：
    - `immortalwrt-x86-64-generic-ext4-combined-efi.img.gz`
@@ -147,7 +147,7 @@ cp build-config/.config .config
 make defconfig
 
 # 可选：核对关键选项
-grep -E 'CONFIG_PACKAGE_(qmodem|luci-app-qmodem|luci-app-qmodem-sms|sms-forwarder|kmod-kvm-x86|kmod-kvm-intel|kmod-kvm-amd|kmod-vhost-net|ip-full|luci-app-dockerman)=' .config
+grep -E 'CONFIG_PACKAGE_(qmodem|luci-app-qmodem|luci-app-qmodem-sms|sms-forwarder|kmod-kvm-x86|kmod-kvm-intel|kmod-kvm-amd|kmod-vhost-net|qemu-x86_64|qemu-img|ip-full|luci-app-dockerman)=' .config
 
 make -j$(nproc) download
 make -j$(nproc)
@@ -206,14 +206,29 @@ CONFIG_PACKAGE_sms-forwarder=y
 
 ### 5.3 KVM、32 位与 Open-Box
 
-**KVM**：固件已包含 `kmod-kvm-x86`、`kmod-kvm-intel`、`kmod-kvm-amd`、`kmod-vhost`、`kmod-vhost-net`。CPU 需要在 BIOS/UEFI 中开启 VT-x / AMD-V，启动后确认：
+**KVM + QEMU**：固件已包含 `kmod-kvm-x86`、`kmod-kvm-intel`、`kmod-kvm-amd`、`kmod-vhost-net`，以及 `qemu-system-x86_64`、`qemu-img`、`qemu-bridge-helper`。CPU 需要在 BIOS/UEFI 中开启 VT-x / AMD-V，启动后确认：
 
 ```sh
 ls -l /dev/kvm
 dmesg | grep -i kvm
+qemu-system-x86_64 --version
 ```
 
-虚拟机（包括 Docker 里跑 QEMU/KVM，例如 `--device /dev/kvm`）可直接使用 `/dev/kvm`。
+创建并启动一台虚拟机（qcow2 磁盘 + ISO 安装 + 用户态网络 + 串口控制台）：
+
+```sh
+mkdir -p /root/vm
+qemu-img create -f qcow2 /root/vm/disk.qcow2 20G
+qemu-system-x86_64 \
+  -enable-kvm -cpu host -m 2048 -smp 2 \
+  -drive file=/root/vm/disk.qcow2,if=virtio,cache=writeback \
+  -cdrom /root/vm/installer.iso -boot d \
+  -netdev user,id=n0 -device virtio-net-pci,netdev=n0 \
+  -nographic
+```
+
+> 1G rootfs 装系统后余量有限，虚拟机磁盘建议放在外接盘或额外分区，并用 `-drive` 指过去。
+> 桥接网络可配合 `qemu-bridge-helper` 和 `br-lan` 使用；Docker 里跑 QEMU/KVM 时用 `--device /dev/kvm` 即可。
 
 **32 位支持**：通过 `patches/0001-x86-64-enable-ia32-emulation.patch` 在 x86/64 目标内核配置中启用 `CONFIG_IA32_EMULATION=y`（该符号不在 OpenWrt 的 Kconfig 声明中，直接写进 `.config` 会被 `make defconfig` 丢弃）。可以运行 i386 程序；Docker 示例：
 
@@ -277,7 +292,7 @@ Windows / macOS：使用 balenaEtcher、Rufus（DD 模式）等工具直接写�
 2. **未实机验证**：蜂窝模组的拨号、短信、锁频等行为与具体型号、USB 模式、运营商相关，构建成功不代表功能全部可用。
 3. **QModem 许可证**：QModem 采用带禁止商业使用条款的 MPL 2.0 衍生许可，使用与分发前请阅读其仓库 `LICENSE`。
 4. **Open-Box 许可证**：Open-Box 为闭源专有软件，禁止重新打包分发；本固件只带依赖，安装请使用官方脚本。
-5. **KVM 依赖硬件**：需在 BIOS/UEFI 开启 VT-x / AMD-V；嵌套虚拟化场景（如在虚拟机里跑本固件再开 KVM）需宿主机开启嵌套虚拟化。
+5. **KVM 依赖硬件**：需在 BIOS/UEFI 开启 VT-x / AMD-V；嵌套虚拟化场景（如在虚拟机里跑本固件再开 KVM）需宿主机开启嵌套虚拟化。QEMU 已内置，但 OpenWrt 没有 libvirt/virt-manager，虚拟机通过 `qemu-system-x86_64` 命令行或 Docker 内的 libvirt 管理。
 6. **32 位仅限用户态**：可运行 i386 容器/程序，但内核与系统本身仍是 x86_64，不能引导 32 位内核。
 7. **CI 缓存**：ccache 首次为空，后续运行会明显加快；缓存上限 2 GB。
 
@@ -292,7 +307,7 @@ A：Open-Box 是闭源专有软件，其许可证明确禁止把自有程序重�
 A：内核已开启 `IA32_EMULATION`，拉取 i386 镜像时加 `--platform linux/386` 即可，例如 `docker run --rm --platform linux/386 i386/debian:bookworm uname -m`。
 
 **Q：KVM 需要额外装什么？**
-A：不需要。`kmod-kvm-x86`、`kmod-kvm-intel`、`kmod-kvm-amd`、`kmod-vhost-net` 已内置，确认 BIOS 开启虚拟化后 `/dev/kvm` 即存在。
+A：不需要再装。KVM 内核模块和 QEMU（`qemu-system-x86_64`、`qemu-img`、`qemu-bridge-helper`）都已内置，确认 BIOS 开启虚拟化后 `/dev/kvm` 即存在。
 
 **Q：为什么不用 `luci-app-qmodem-next`？**
 A：本仓库目标是旧版 Lua 界面与 24.10 的旧版 dockerman 保持一致。Next 是纯 JS 界面，官方推荐，但与旧界面互斥。
