@@ -94,7 +94,13 @@ jobs:
         run: |
           cd openwrt
           set -o pipefail
-          make -j"$(nproc)" 2>&1 | tee ../build.log
+          make CONFIG_BUILD_LOG=y -j"$(nproc)" 2>&1 | tee ../build.log || {
+            rc=$?
+            echo "::group::retry target/linux with V=s"
+            make -j1 target/linux/compile V=s 2>&1 | tail -n 400
+            echo "::endgroup::"
+            exit "$rc"
+          }
 
       - name: Verify firmware features
         run: |
