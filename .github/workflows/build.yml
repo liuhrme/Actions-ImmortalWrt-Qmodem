@@ -66,6 +66,11 @@ jobs:
           cd openwrt
           git describe --tags
 
+      - name: Enable 32-bit kernel support
+        run: |
+          patch -p1 -d openwrt -i "$GITHUB_WORKSPACE/patches/0001-x86-64-enable-ia32-emulation.patch"
+          grep -A1 -B1 '^CONFIG_IA32_EMULATION=y' openwrt/target/linux/x86/64/config-6.6
+
       - name: Configure feeds
         run: |
           cp feeds.conf.default openwrt/feeds.conf.default
@@ -91,6 +96,19 @@ jobs:
           set -o pipefail
           make -j"$(nproc)" 2>&1 | tee ../build.log
 
+      - name: Verify firmware features
+        run: |
+          cd openwrt
+          MAN=$(ls bin/targets/x86/64/*.manifest)
+          for pkg in kmod-kvm-x86 kmod-kvm-intel kmod-kvm-amd kmod-vhost-net kmod-tun kmod-nft-queue kmod-nft-nat ip-full; do
+            grep -q "^$pkg " "$MAN" || { echo "MISSING: $pkg"; exit 1; }
+          done
+          ! grep -q '^daed ' "$MAN"
+          KCONF=$(ls build_dir/target-x86_64_musl/linux-x86_64/linux-*/.config | head -1)
+          grep -q '^CONFIG_IA32_EMULATION=y' "$KCONF" || { echo "IA32_EMULATION not enabled"; exit 1; }
+          grep -q '^CONFIG_KVM=' "$KCONF"
+          echo FEATURES_OK
+
       - name: Collect artifacts
         if: always()
         run: |
@@ -101,6 +119,7 @@ jobs:
           cp openwrt/bin/targets/x86/64/*.manifest artifacts/ 2>/dev/null || true
           cp openwrt/bin/targets/x86/64/config.buildinfo artifacts/ 2>/dev/null || true
           cp openwrt/bin/targets/x86/64/version.buildinfo artifacts/ 2>/dev/null || true
+          cp "$(ls openwrt/build_dir/target-x86_64_musl/linux-x86_64/linux-*/.config | head -1)" artifacts/kernel.config 2>/dev/null || true
           cp build.log artifacts/ 2>/dev/null || true
           if [ -d openwrt/logs ]; then
             mkdir -p artifacts/logs
@@ -130,9 +149,9 @@ jobs:
           > 本固件配置、工作流与文档由 AI（Qoder）生成，未在所有硬件组合上实机验证。
           EOF
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" immortalwrt-*.img.gz sha256sums *.manifest config.buildinfo version.buildinfo build.log --clobber
+            gh release upload "$TAG" immortalwrt-*.img.gz sha256sums *.manifest config.buildinfo version.buildinfo kernel.config build.log --clobber
           else
-            gh release create "$TAG" immortalwrt-*.img.gz sha256sums *.manifest config.buildinfo version.buildinfo build.log \
+            gh release create "$TAG" immortalwrt-*.img.gz sha256sums *.manifest config.buildinfo version.buildinfo kernel.config build.log \
               --title "ImmortalWrt ${IWRT_VERSION} + QModem 3.3.0 + KVM - r${{ github.run_number }}" \
               --notes-file release-notes.md --latest
           fi

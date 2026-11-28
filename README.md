@@ -23,7 +23,7 @@
 | 镜像类型 | `ext4-combined-efi`，EFI + BIOS 混合可启动 |
 | 内核分区 | 32 MiB |
 | 根分区 | 1024 MiB（1G） |
-| 32 位支持 | 已开启 `CONFIG_KERNEL_IA32_EMULATION`，可运行 32 位（i386）程序与 Docker 容器 |
+| 32 位支持 | 已开启内核 `IA32_EMULATION`（经目标内核补丁），可运行 32 位（i386）程序与 Docker 容器 |
 | 虚拟化 | KVM（Intel / AMD）+ vhost-net，供虚拟机或容器内 QEMU 使用 |
 | 默认主题 | Argon 2.4.3（首次启动自动设为默认） |
 | 包管理 | opkg |
@@ -64,6 +64,7 @@
 .
 ├── .config                     # 固件配置（可直接用于 make defconfig）
 ├── feeds.conf.default          # 锁定的 feed 提交，含 QModem stable
+├── patches/                    # 目标内核补丁（开启 IA32 32 位兼容）
 ├── .github/workflows/build.yml # GitHub Actions 构建流程
 ├── .gitignore
 └── README.md
@@ -132,6 +133,9 @@ cd openwrt
 git clone https://github.com/liuhrme/Actions-ImmortalWrt-Qmodem.git build-config
 cp build-config/feeds.conf.default feeds.conf.default
 
+# 开启 32 位兼容（IA32_EMULATION）
+patch -p1 -i build-config/patches/0001-x86-64-enable-ia32-emulation.patch
+
 ./scripts/feeds update -a
 ./scripts/feeds install -a
 ```
@@ -144,7 +148,6 @@ make defconfig
 
 # 可选：核对关键选项
 grep -E 'CONFIG_PACKAGE_(qmodem|luci-app-qmodem|luci-app-qmodem-sms|sms-forwarder|kmod-kvm-x86|kmod-kvm-intel|kmod-kvm-amd|kmod-vhost-net|ip-full|luci-app-dockerman)=' .config
-grep CONFIG_KERNEL_IA32_EMULATION .config
 
 make -j$(nproc) download
 make -j$(nproc)
@@ -212,7 +215,7 @@ dmesg | grep -i kvm
 
 虚拟机（包括 Docker 里跑 QEMU/KVM，例如 `--device /dev/kvm`）可直接使用 `/dev/kvm`。
 
-**32 位支持**：内核启用了 `CONFIG_KERNEL_IA32_EMULATION`，可以运行 i386 程序；Docker 示例：
+**32 位支持**：通过 `patches/0001-x86-64-enable-ia32-emulation.patch` 在 x86/64 目标内核配置中启用 `CONFIG_IA32_EMULATION=y`（该符号不在 OpenWrt 的 Kconfig 声明中，直接写进 `.config` 会被 `make defconfig` 丢弃）。可以运行 i386 程序；Docker 示例：
 
 ```sh
 docker run --rm --platform linux/386 i386/debian:bookworm uname -m
