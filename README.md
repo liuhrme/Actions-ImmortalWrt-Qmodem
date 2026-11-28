@@ -35,7 +35,7 @@
 | --- | --- |
 | **QModem stable v3.3.0** | 蜂窝模组管理与拨号，旧版 Lua 界面（`luci-app-qmodem`） |
 | QModem SMS | `luci-app-qmodem-sms` + `sms-forwarder`，短信收发与转发 |
-| **KVM + QEMU** | `kmod-kvm-x86` / `kmod-kvm-intel` / `kmod-kvm-amd` + `kmod-vhost-net`；`qemu-x86_64`（`qemu-system-x86_64`）、`qemu-img`、`qemu-bridge-helper` |
+| **KVM + QEMU** | `kmod-kvm-x86` / `kmod-kvm-intel` / `kmod-kvm-amd` + `kmod-vhost-net`；`qemu-x86_64-softmmu`（提供 `qemu-system-x86_64`）、`qemu-img`、`qemu-bridge-helper` |
 | **32 位兼容** | 内核 `IA32_EMULATION`，Docker 可直接运行 i386 镜像 |
 | **Open-Box 运行依赖** | `kmod-tun`、`kmod-nft-queue`、`kmod-nft-nat`、`kmod-veth`、`ip-full`、`ca-bundle` |
 | **dockerman（旧版 Lua）0.5.26** | 顶级「Docker」菜单，非 JS 版本 |
@@ -147,7 +147,7 @@ cp build-config/.config .config
 make defconfig
 
 # 可选：核对关键选项
-grep -E 'CONFIG_PACKAGE_(qmodem|luci-app-qmodem|luci-app-qmodem-sms|sms-forwarder|kmod-kvm-x86|kmod-kvm-intel|kmod-kvm-amd|kmod-vhost-net|qemu-x86_64|qemu-img|ip-full|luci-app-dockerman)=' .config
+grep -E 'CONFIG_PACKAGE_(qmodem|luci-app-qmodem|luci-app-qmodem-sms|sms-forwarder|kmod-kvm-x86|kmod-kvm-intel|kmod-kvm-amd|kmod-vhost-net|qemu-x86_64-softmmu|qemu-img|ip-full|luci-app-dockerman)=' .config
 
 make -j$(nproc) download
 make -j$(nproc)
