@@ -151,6 +151,9 @@ patch -p1 -i build-config/patches/0001-x86-64-enable-ia32-emulation.patch
 
 ./scripts/feeds update -a
 ./scripts/feeds install -a
+
+# 修复 QModem 对 Quectel MBIM CGPADDR 双栈格式的解析（否则连接状态恒为 No）
+patch -p1 -d feeds/qmodem -i build-config/patches/0002-qmodem-cgpaddr-dualstack.patch
 ```
 
 ### 4.3 应用配置并编译
@@ -216,6 +219,8 @@ CONFIG_PACKAGE_sms-forwarder=y
 - `sms-forwarder` 与 `sms-forwarder-next` 互斥，不能同时启用。
 - `luci-app-qmodem`（Lua）与 `luci-app-qmodem-next`（JS）是两套主界面，不应同时安装。
 - 需要 Quectel 厂商 QMI 驱动时保持 `INCLUDE_vendor-qmi-wwan=y`；通用驱动会缺少部分厂商 AT 能力。
+
+本仓库额外应用 `patches/0002-qmodem-cgpaddr-dualstack.patch`：Quectel MBIM 的 `AT+CGPADDR` 返回 `"IPv4,IPv6十进制字节"`，v3.3.0 原解析会失败并导致 LuCI 显示「未连接」（实际已联网）。补丁改为从响应中可直接提取 IPv4。
 
 ### 5.3 KVM、32 位与 Open-Box
 

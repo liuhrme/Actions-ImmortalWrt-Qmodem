@@ -1,0 +1,13 @@
+Quectel MBIM returns AT+CGPADDR as "<ipv4>,<ipv6 as dotted decimal>";
+the quoted-IPv4 regex never matches that form, so QModem reports
+connect_status=No although the PDP context is active.
+
+--- a/application/qmodem/files/usr/share/qmodem/generic.sh
++++ b/application/qmodem/files/usr/share/qmodem/generic.sh
+@@ -578,5 +578,4 @@
+ get_cgpaddr_ipv4()
+ {
+-    echo "$1" | grep -oE '"[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+"' | tr -d '"' \
+-        | grep -v '^0\.0\.0\.0$' | head -n 1
++    echo "$1" | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}' | grep -v '^0\.0\.0\.0$' | head -n 1
+ }

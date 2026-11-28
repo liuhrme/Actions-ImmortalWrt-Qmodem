@@ -78,6 +78,10 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
+      - name: Patch QModem CGPADDR parsing
+        run: |
+          patch -p1 -d openwrt/feeds/qmodem -i "$GITHUB_WORKSPACE/patches/0002-qmodem-cgpaddr-dualstack.patch"
+
       - name: Prepare .config
         run: |
           cp .config openwrt/.config
